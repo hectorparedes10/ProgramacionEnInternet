@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokédex con AJAX</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .pokemon-card {
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+
+        .pokemon-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 50px;
+        }
+
+        .pokemon-img {
+            width: 150px;
+            height: 150px;
+            object-fit: contain;
+        }
+
+        .bg-purple { background-color: #6f42c1 !important; }
+        .bg-pink { background-color: #e83e8c !important; }
+    </style>
+</head>
+
+<body class="bg-light">
+    <div class="container py-5">
+        <h1 class="text-center mb-4">
+            Pokédex con AJAX
+        </h1>
+
+        <!-- Buscador -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-8 col-lg-6">
+                <div class="input-group">
+                    <input type="text" id="pokemonInput" class="form-control"
+                        placeholder="Ingresa nombre o ID del Pokémon (ej: pikachu, 25)">
+                    <button class="btn btn-primary" type="button" id="searchBtn">
+                        Buscar
+                    </button>
+                    <button class="btn btn-success" type="button" id="randomBtn">
+                        Aleatorio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spinner -->
+        <div id="loadingSpinner" class="loading-spinner">
+            <div class="spinner-border text-primary"></div>
+            <p class="mt-2">Buscando Pokémon...</p>
+        </div>
+
+        <!-- Error -->
+        <div id="errorMessage" class="alert alert-danger d-none text-center">
+            Pokémon no encontrado.
+        </div>
+
+        <!-- Tarjeta -->
+        <div id="pokemonCard" class="row justify-content-center d-none">
+            <div class="col-md-8">
+                <div class="card pokemon-card p-4 text-center">
+                    <img id="pokemonImage" class="pokemon-img img-fluid mx-auto">
+                    <h3 id="pokemonName" class="mt-3 text-capitalize"></h3>
+                    <span id="pokemonId" class="badge bg-secondary mb-3"></span>
+                    <div id="types"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+
+            function buscarPokemon(query) {
+                if (!query) return;
+
+                $('#loadingSpinner').show();
+                $('#pokemonCard').addClass('d-none');
+                $('#errorMessage').addClass('d-none');
+
+                $.ajax({
+                    url: `https://pokeapi.co/api/v2/pokemon/${query.toLowerCase()}`,
+                    method: 'GET',
+                    success: function (data) {
+                        $('#pokemonName').text(data.name);
+                        $('#pokemonId').text('#' + data.id);
+                        $('#pokemonImage').attr('src',
+                            data.sprites.other['official-artwork'].front_default
+                        );
+
+                        let typesHtml = '';
+                        data.types.forEach(type => {
+                            typesHtml += `<span class="badge bg-primary me-2">${type.type.name}</span>`;
+                        });
+
+                        $('#types').html(typesHtml);
+                        $('#pokemonCard').removeClass('d-none');
+                    },
+                    error: function () {
+                        $('#errorMessage').removeClass('d-none');
+                    },
+                    complete: function () {
+                        $('#loadingSpinner').hide();
+                    }
+                });
+            }
+
+            $('#searchBtn').click(function () {
+                buscarPokemon($('#pokemonInput').val());
+            });
+
+            $('#randomBtn').click(function () {
+                const randomId = Math.floor(Math.random() * 898) + 1;
+                buscarPokemon(randomId);
+                $('#pokemonInput').val(randomId);
+            });
+
+        });
+    </script>
+</body>
+</html>
